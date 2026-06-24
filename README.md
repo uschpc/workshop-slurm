@@ -1,24 +1,18 @@
-# Slurm Job Management
+# Running Jobs with Slurm
 
-Workshop materials for *Slurm Job Management*.
-
-An overview of job submission and monitoring using the Slurm workload manager and job scheduler. Topics include cluster and node information, resource requests, job history and efficiency, job dependencies, and job arrays.
+Learn how to run jobs on an HPC cluster using the Slurm workload manager. Practical tasks include viewing node information, running interactive and batch jobs, monitoring jobs, reviewing job history, and obtaining detailed job information.
 
 Slides: https://uschpc.github.io/workshop-slurm/
 
-Learning objectives:
+Example Slurm job scripts: [examples](examples)
 
-- Explain job scheduling and its purpose
-- Examine cluster compute resources
-- Request specific compute resources
-- Develop and submit job scripts
-- Assess job efficiency
+## Prerequisites
 
-### Additional resources
+- Basic proficiency in running shell commands
 
-- [Slurm documentation](https://slurm.schedmd.com/)
-- [Slurm cheatsheet](https://slurm.schedmd.com/pdfs/summary.pdf)
-- [Running jobs on CARC clusters](https://carc.usc.edu/user-information/user-guides/hpc-basics/running-jobs)
-- [CARC Slurm job script templates](https://carc.usc.edu/user-information/user-guides/hpc-basics/slurm-templates)
-- [CARC Slurm cheatsheet](https://www.carc.usc.edu/user-information/user-guides/hpc-basics/slurm-cheatsheet)
-- [CARC Slurm tools](https://github.com/uschpc/slurm-tools)
+## Learning objectives
+
+- Explain the purpose of Slurm and job scheduling
+- Examine node resources within a cluster
+- Run interactive jobs
+- Develop job scripts and run batch jobs
