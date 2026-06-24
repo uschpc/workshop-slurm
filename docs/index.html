@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Slurm Job Management</title>
+    <title>Running Jobs with Slurm</title>
     <meta charset="utf-8">
     <meta name="author" content="Center for Advanced Research Computing at University of Southern California" />
     <link rel="stylesheet" href="main.css" type="text/css" />
@@ -11,51 +11,78 @@
 
 class: center, top, title-slide
 
-# Slurm Job Management
+# Running Jobs with Slurm
 
 <img src="slurm-logo.png" height="200" />
 
 ### Center for Advanced Research Computing <br> University of Southern California <br>
 
-#### Last updated on 2024-06-20
+#### Last updated on 2026-06-23
 
 ---
 
 ## Outline
 
-1. What is Slurm?
-2. Cluster info
-3. Submitting jobs
+1. Slurm overview
+2. Viewing node information
+3. Running jobs
 4. Monitoring jobs
-5. Other commands
-6. Job dependencies
-7. Job arrays
+5. Setting job dependencies
+6. Running job arrays
+7. Resources and support
+8. Exercises
 
 ---
 
-## First some terminology
+## Key terms and definitions
 
-- **compute node** &mdash; individual computer with certain specs (CPUs, RAM, etc.)
-- **login (head) node** &mdash; special node for accessing cluster and submitting jobs
+- **node** &mdash; individual computer
+- **login node** &mdash; node for accessing cluster and submitting jobs
+- **compute node** &mdash; node for computational workloads
+- **compute resources** &mdash; CPUs, memory, GPUs, etc.
 - **cluster** &mdash; set of interconnected compute nodes
-- **partition** &mdash; distinct group of compute nodes within a cluster
-- **terminal** &mdash; program for running shells
-- **shell** &mdash; program for running commands
+- **partition** &mdash; distinct subset of compute nodes within a cluster
+- **job** &mdash; allocation of compute resources assigned to a user for a period of time
+- **scheduler** &mdash; application that controls when and where jobs are run on a cluster
+- **terminal** &mdash; program for running shells with text input/output
+- **shell** &mdash; program for processing commands and displaying their results
 - **script** &mdash; text file with a sequence of commands to execute
-- **job** &mdash; distinct set of computational work to be performed
-- **scheduler** &mdash; program that controls when and where jobs are run on a cluster
+
+---
+
+class: center, middle, inverse
+
+## Section 1
+
+### Slurm overview
 
 ---
 
 ## What is Slurm?
 
-- Open-source management and job scheduling system for Linux computing clusters
+- Application for Linux cluster management and job scheduling
+- Designed to be simple, scalable, portable, fault-tolerant, and interconnect-neutral
 - Three main functions
-  1. Allocates access to resources (compute nodes)
-  2. Provides a framework to run and monitor jobs on allocated nodes
+  1. Allocates access to resources on compute nodes
+  2. Provides a framework to run and monitor jobs on allocated compute nodes
   3. Manages a job queue for competing resource requests
-- Configuration may differ across clusters
+- Configuration will differ across clusters
+  - Typically configured with fairshare scheduling
+  - Typically configured with job accounting database
+- [Open source (GPL-2.0-or-later)](https://github.com/SchedMD/slurm)
 - [Official docs](https://slurm.schedmd.com)
+
+---
+
+## What is a job?
+
+- An allocation of compute resources assigned to a user for a period of time
+  - CPUs, memory, GPUs, etc.
+  - On one or more compute nodes
+- Along with the computational tasks that run within the allocation
+- Two types of jobs
+  - Interactive job &mdash; for interactive usage (CLI, GUI)
+  - Batch job &mdash; for batch scripts
 
 ---
 
@@ -63,17 +90,17 @@ class: center, top, title-slide
 
 | Category | Command | Purpose |
 |---|---|---|
-| Cluster info    | sinfo    | Display compute partition and node information |
-| Submitting jobs | salloc   | Allocate resources for an interactive job |
-|                 | sbatch   | Submit a job script for remote execution |
-|                 | srun     | Launch parallel tasks (job steps) (typically for MPI jobs) |
-|                 | squeue   | Display status of jobs and job steps |
-|                 | sprio    | Display job priority information |
+| Node info       | sinfo    | View compute partition and node information |
+| Running jobs    | salloc   | Run an interactive job |
+|                 | sbatch   | Run a batch job |
+|                 | srun     | Launch tasks (job steps) within a job |
+|                 | squeue   | View job queue information |
 |                 | scancel  | Cancel pending or running jobs |
-| Monitoring jobs | sstat    | Display status information for running jobs |
-|                 | sacct    | Display accounting information for jobs |
+|                 | sprio    | View job priority information |
+| Monitoring jobs | sacct    | View accounting information for jobs |
+|                 | sstat    | View status information for running jobs |
 |                 | sreport  | Generate reports from job accounting data |
-| Other           | scontrol | Display or modify Slurm configuration and state |
+| Other           | scontrol | View or modify Slurm configuration and state |
 
 ---
 
@@ -82,48 +109,26 @@ class: center, top, title-slide
 | Command | Purpose |
 |---|---|
 | myaccount | View account information for user |
-| nodeinfo | View node information by partition, CPU/GPU models, and state |
-| noderes | View available resources on nodes |
-| jobqueue | View job queue information |
-| myqueue | View job queue information for user |
-| jobhist | View compact history of jobs |
-| jobinfo | View detailed job information |
+| noderes   | View available resources on nodes |
+| jobqueue  | View job queue information |
+| jobhist   | View compact history of jobs |
+| jobinfo   | View detailed job information |
+| jobeff    | View job efficiency information |
 
 ---
 
-## Typical batch job workflow
+class: center, middle, inverse
 
-1. Create job script
-2. Submit job script with `sbatch`
-3. Check job status with `myqueue` or `jobhist`
-4. When job completes, check log file
-5. If job failed, modify job and resubmit (back to step 1)
-  - Look for warning and error messages in log file
-  - If needed, check job information with `jobinfo`
-6. If job succeeded, check job information with `jobinfo`
-  - Review efficiency information
-  - If possible, use less resources next time for similar job
+## Section 2
 
----
-
-## Discovery cluster partitions
-
-| Partition | Purpose |
-|---|---|
-| main       | Serial and small-to-medium parallel jobs (single node or multiple nodes) |
-| epyc-64    | Medium-to-large parallel jobs (single node or multiple nodes) |
-| gpu        | Jobs requiring GPU nodes |
-| largemem   | Jobs requiring larger amounts of memory (up to 1 TB) |
-| debug      | Short-running jobs for testing or debugging purposes (up to 1 hour) |
-| oneweek    | Long-running jobs (up to 7 days) |
+### Viewing node information
 
 ---
 
 ## sinfo
 
-- Display compute partition and node information
+- View compute partition and node information
 - Default output lists information by partition and node status
-- `nodeinfo` lists information by partition, node type, and node status
 - `sinfo --help`
 - [https://slurm.schedmd.com/sinfo.html](https://slurm.schedmd.com/sinfo.html)
 
@@ -131,10 +136,6 @@ class: center, top, title-slide
 $ sinfo
 
 $ sinfo -lNp debug
-
-$ nodeinfo
-
-$ nodeinfo -s idle
 ```
 
 ---
@@ -162,7 +163,7 @@ $ nodeinfo -s idle
 - maint
   - The node is currently in a reservation with a flag value of "maintenance"
 - mixed
-  - The node has some of its CPUs ALLOCATED while others are IDLE
+  - The node has some of its CPUs allocated while others are idle
 - reserved
   - The node is in an advanced reservation and not generally available
 - planned
@@ -170,58 +171,155 @@ $ nodeinfo -s idle
 
 ---
 
-## Submitting jobs
+## noderes
 
-- `salloc` &mdash; request an interactive job
-- `sbatch` &mdash; submit a batch job
-- `srun` &mdash; run parallel (MPI) tasks (job steps) within batch jobs
+- View available resources (free or configured) on nodes
+  - CPUs
+  - Memory
+  - GPUs
+- Convenience command based on output from `scontrol show node`
+- Information that `sinfo` does not provide
+- Output formatted as table with one row per node
+- `noderes --help`
+
+```bash
+$ noderes
+
+$ noderes -c -p largemem
+
+$ noderes -g
+
+$ noderes -f -g
+```
+
+---
+
+## Discovery cluster partitions
+
+| Partition | Purpose | Timelimit |
+|---|---|---|
+| main       | Serial and small-to-large parallel jobs | 2 days |
+| gpu        | Jobs requiring GPUs | 2 days |
+| largemem   | Jobs requiring large amounts of memory (up to 1.5 TB) | 7 days |
+| debug      | Short-running jobs for testing or debugging purposes | 1 hour |
+| oneweek    | Long-running jobs | 7 days |
+
+---
+
+class: center, middle, inverse
+
+## Section 3
+
+### Running jobs
+
+---
+
+## Commands for running jobs
+
+- `salloc` &mdash; run an interactive job
+- `sbatch` &mdash; run a batch job
+- `srun` &mdash; run tasks (job steps) within a job
+
+**Do not run computational tasks on login nodes!**
 
 ---
 
 ## salloc
 
-- Allocate resources for an interactive job
-- Useful for development and debugging
-- Similar options to `sbatch`
-- `salloc --help`
-- [https://slurm.schedmd.com/salloc.html](https://slurm.schedmd.com/salloc.html)
+- Run an interactive job
+- How it works
+  - Submits allocation request to scheduler
+  - Scheduler plans and allocates resources on one or more compute nodes
+  - Then launches a shell on one of the allocated compute nodes
+  - User can then run commands interactively
 
 ```bash
 $ salloc
 
-$ salloc --partition=debug --cpus-per-task=8
-
-$ salloc -p debug -c 8
+$ salloc -p debug -c 4 --mem=8G
 ```
+
+---
+
+## salloc example
+
+Request 8 CPU cores and 16 GB of memory:
+
+```bash
+$ salloc -c 8 --mem=16G
+salloc: Granted job allocation 9156692
+salloc: Nodes b11-09 are ready for job
+```
+
+Once allocated, then run commands interactively.
+
+For example, load and run R:
+
+```bash
+$ module purge
+$ module load r/4.6.0
+$ R --version
+```
+
+When done, exit back to the login node:
+
+```bash
+$ exit
+exit
+salloc: Relinquishing job allocation 9156692
+salloc: Job allocation 9156692 has been revoked.
+```
+
+---
+
+## salloc notes
+
+- Useful for developing code, troubleshooting, and debugging
+- Interactive usage will necessarily waste compute resources
+  - Idle resources that others cannot use
+  - So try not to request too much and exit when done
+- Similar options to `sbatch`
+- `salloc --help`
+- [https://slurm.schedmd.com/salloc.html](https://slurm.schedmd.com/salloc.html)
+
+---
+
+## Interactive jobs with GUI apps
+
+- To run a GUI app within a job, use [CARC OnDemand](https://ondemand.carc.usc.edu)
+  - Traveler Desktop (MATLAB, Stata, etc.)
+  - Code Server
+  - JupyterLab
+  - RStudio Server
+- These apps run as Slurm jobs on compute nodes
 
 ---
 
 ## sbatch
 
-- Submit a job script for remote execution
-- A job script is a special type of Bash script
-- `sbatch --help`
-- [https://slurm.schedmd.com/sbatch.html](https://slurm.schedmd.com/sbatch.html)
+- Run a batch job
+- Batch mode means there is no user input during the job
+- How it works
+  - Submits allocation request to scheduler with job script
+  - Scheduler plans and allocates resources on one or more compute nodes
+  - Then runs the submitted job script on one of the allocated compute nodes
+  - Output messages are saved to a log file in the submission directory
 
 ```bash
-$ sbatch julia.job
+$ sbatch sim.slurm
 
-$ sbatch julia.slurm
-
-$ sbatch -p debug julia.job
+$ sbatch -p debug sim.slurm
 ```
 
 ---
 
-## Generic structure of a job script
+## General structure of a job script
 
-1. Specify SBATCH options (resource requests)
-2. Load software and set up environment
-3. Run command(s)
-
----
-
-## Example job script for single-threaded job
+1. Specify shell script hashbang (e.g., `#!/bin/bash`)
+2. Specify `sbatch` options (e.g., resource requests)
+3. Load software as needed (e.g., modules)
+4. Modify environment as needed (e.g., set environment variables)
+5. Run program or script (e.g., `julia script.jl`)
 
 ```bash
 #!/bin/bash
@@ -231,121 +329,202 @@ $ sbatch -p debug julia.job
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=8G
+#SBATCH --mem=2G
 #SBATCH --time=1:00:00
 
 module purge
-module load julia/1.10.3
+module load julia/1.12.6
+
+export JULIA_DEPOT_PATH=/project2/ttrojan_123/julia/depot
 
 julia script.jl
 ```
 
 ---
 
-## Example job script for multi-threaded job
+## Example for serial job (single-core)
+
+Estimating pi with Julia using a single CPU core:
+
+  - [Slurm job script](https://github.com/uschpc/workshop-slurm/blob/main/examples/pi-serial.slurm)
+  - [Julia script](https://github.com/uschpc/workshop-slurm/blob/main/examples/pi.jl)
+
+Submit job using `sbatch`:
 
 ```bash
-#!/bin/bash
-
-#SBATCH --account=<project_id>
-#SBATCH --partition=main
-#SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=32G
-#SBATCH --time=1:00:00
-
-module purge
-module load julia/1.10.3
-
-julia --threads 16 script.jl
+$ sbatch pi-serial.slurm
+Submitted batch job 956553
 ```
+
+View log file using `less`:
+
+```bash
+less slurm-956553.out
+```
+
+Press `q` to exit `less`
+
+---
+
+## Job log files
+
+- Job output messages are saved to a log file
+- File is first created and then updated as the job progresses
+- Default settings for log file
+  - Named `slurm-<job_id>.out`
+  - Saved to the submission directory
+  - Both output and error messages are added to the same file
+- Use `--output` and/or `--error` options to customize filename or split output
+
+---
+
+## Typical batch job workflow
+
+1. Create job script
+2. Submit job script with `sbatch`
+3. Check job status with `myqueue` or `jobhist --me`
+4. When job completes, check log file
+5. If job failed, modify job script and resubmit (back to step 1)
+  - Look for warning and error messages in log file
+  - Check detailed job information with `jobinfo`
+6. If job succeeded, check detailed job information with `jobinfo`
+  - Review efficiency values (time, CPU, memory)
+  - If feasible, use less resources next time for a similar job
+
+---
+
+## Example for parallel job (single node)
+
+Estimating pi with Julia using multiple CPU cores:
+
+  - [Slurm job script](https://github.com/uschpc/workshop-slurm/blob/main/examples/pi-parallel.slurm)
+  - [Julia script](https://github.com/uschpc/workshop-slurm/blob/main/examples/pi.jl)
+
+Submit job using `sbatch`:
+
+```bash
+$ sbatch pi-parallel.slurm
+Submitted batch job 956554
+```
+
+---
+
+## Example for parallel job (multiple nodes)
+
+Running HPCG benchmark with MPI using multiple CPUs across multiple nodes:
+
+  - [Slurm job script](https://github.com/uschpc/workshop-slurm/blob/main/examples/hpcg.slurm)
+
+Submit job using `sbatch`:
+
+```bash
+$ sbatch hpcg.slurm
+Submitted batch job 956555
+```
+
+---
+
+## Example for GPU job
+
+Getting GPU information:
+
+  - [Slurm job script](https://github.com/uschpc/workshop-slurm/blob/main/examples/gpu.slurm)
+
+Submit job using `sbatch`:
+
+```bash
+$ sbatch gpu.slurm
+Submitted batch job 956556
+```
+
+---
+
+## GPU notes
+
+View available GPU models:
+
+```bash
+$ noderes -z -g
+```
+
+To request any GPU model:
+
+```bash
+#SBATCH --gpus-per-task=1
+```
+
+To request a specific GPU model (e.g., A100):
+
+```bash
+#SBATCH --gpus-per-task=a100:1
+```
+
+To request a GPU model from a subset (e.g., A100 or A40):
+
+```bash
+#SBATCH --constraint="a100|a40"
+#SBATCH --gpus-per-task=1
+```
+
+---
+
+## sbatch notes
+
+- Can also submit batch jobs via [CARC OnDemand](https://ondemand.carc.usc.edu) using [Project Manager app](https://ondemand.carc.usc.edu/pun/sys/dashboard/projects)
+- Slurm copies the job script
+  - So modifying it after submitting will not impact the job
+  - But modifying other job files (data, scripts, etc.) will impact the job
+- By default, shell environment is transferred to job when submitted
+- Similar options to `salloc`
+- Command-line option will override option given in job script
+- `sbatch --help`
+- [https://slurm.schedmd.com/sbatch.html](https://slurm.schedmd.com/sbatch.html)
+
 
 ---
 
 ## Commonly used salloc/sbatch options
 
-| Option | Description | Default values |
+| Option | Description | Default value |
 |---|---|---|
+| `--account=<project_id>`       | Account to charge resources to | default |
+| `--partition=<partition_name>` | Request nodes on specified partition | main |
+| `--constraint=<attribute>`     | Node feature to request (e.g., `epyc-7513`) | n/a |
 | `--nodes=<number>`             | Number of nodes to use | 1 |
 | `--ntasks=<number>`            | Number of processes to run | 1 |
 | `--cpus-per-task=<number>`     | Number of CPUs (cores) per task | 1 |
 | `--mem=<number>`               | Memory per node | n/a |
 | `--mem-per-cpu=<number>`       | Memory per CPU (core) | 2G |
 | `--time=<D-HH:MM:SS>`          | Maximum run time | 1:00:00 |
-| `--partition=<partition_name>` | Request nodes on specified partition | main |
-| `--constraint=<attribute>`     | Node property to request (e.g., `xeon-4116`) | n/a |
-| `--account=<project_id>`       | Account to charge resources to | default |
-| `--mail-type=<value>`          | E-mail notifications (e.g., `all`) | n/a |
-| `--mail-user=<address>`        | E-mail address | n/a |
+| `--mail-type=<value>`          | Email notifications (e.g., `all`) | n/a |
+| `--mail-user=<address>`        | Email address | n/a |
 
 ---
 
-## sbatch notes
+## Job limits
 
-- Shell environment is transferred to job when submitted
-- Use `module purge` to clear modules
-- Use `--mem=0` to request all available memory on a node
-- For submitting lots of similar jobs, use job arrays
-- For submitting lots of short-running jobs, pack them together in one job
-
----
-
-## Example job script for GPU job
-
-- Request gpu partition and one or more GPUs (model is optional)
-- [Using GPUs on CARC clusters](https://carc.usc.edu/user-information/user-guides/software-and-programming/using-gpus)
+- Various limits are applied to jobs (to promote fairshare and efficiency)
+- Limits may vary by partition or change over time
+- Common limits applied to jobs
+  - Maximum run time
+  - Maximum concurrent CPUs
+  - Maximum concurrent memory
+  - Maximum concurrent GPUs
+  - Maximum number of jobs queued
+  - Maximum number of jobs running
 
 ```bash
-#!/bin/bash
+$ sinfo -s
 
-#SBATCH --account=<project_id>
-#SBATCH --partition=gpu
-#SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=4
-#SBATCH --gpus-per-task=a100:1
-#SBATCH --mem=16G
-#SBATCH --time=1:00:00
-
-module purge
-module load nvhpc/23.11
-
-./cuda_program
+$ sacctmgr show qos format=name,maxtrespu%70,maxjobspu,maxsubmitpu
 ```
 
 ---
 
-## Job log files
-
-- By default, output log files are named `slurm-<job_id>.out` and saved to the submit directory
-- By default, both output and error messages are printed to the same output file
-- Use `--output` and/or `--error` options to customize filenames or split output
-- Filename patterns can be used (e.g., %x = job name &rarr; `#SBATCH --output=%x.out`)
-
----
-
-## Job limits on Discovery
-
-| Partition | Maximum run time | Maximum concurrent CPUs | Maximum concurrent GPUs | Maximum concurrent memory | Maximum number of jobs queued | Maximum number of jobs running |
-|---|---|---|---|---|---|---|
-| main     |  48 hours   | 2,000 | 36  | n/a  | 5,000 | 100 |
-| epyc-64  |  48 hours   | 2,000 | n/a | n/a  | 5,000 | 100 |
-| gpu      |  48 hours   | 400   | 36  | n/a  | 100   | 36  |
-| largemem | 168 hours   | 64    | n/a | 1 TB | 10    | 3   |
-| debug    |   1 hour    | 48    | 4   | n/a  | 5     | 5   |
-| oneweek  | 168 hours   | 208   | n/a | n/a  | 50    | 50  |
-
-- *By default, Endeavour condo partitions will inherit the main partition limits*
-- *But with a two-week maximum run time*
-- *Custom limits can be requested for Endeavour condo partitions*
-
----
-
-## Environment variables for sbatch
+## Slurm environment variables
 
 - Output variables can be used in job or application scripts
-- Some examples:
+- [https://slurm.schedmd.com/sbatch.html#SECTION_OUTPUT-ENVIRONMENT-VARIABLES](https://slurm.schedmd.com/sbatch.html#SECTION_OUTPUT-ENVIRONMENT-VARIABLES)
 
 | Variable | Description |
 |---|---|
@@ -354,117 +533,46 @@ module load nvhpc/23.11
 | SLURM_JOB_NUM_NODES  | Total number of nodes in the job's resource allocation |
 | SLURM_NTASKS         | Number of tasks requested |
 | SLURM_CPUS_PER_TASK  | Number of CPUs requested per task |
-| SLURM_SUBMIT_DIR     | The directory from which `sbatch` was invoked |
+| SLURM_SUBMIT_DIR     | The directory in which `sbatch` was invoked |
 | SLURM_ARRAY_TASK_ID  | Job array ID (index) number |
-
----
-
-## Example job script using Slurm variables
-
-```bash
-#!/bin/bash
-
-#SBATCH --account=<project_id>
-#SBATCH --partition=main
-#SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=32G
-#SBATCH --time=1:00:00
-
-module purge
-module load julia/1.10.3
-
-cd $SLURM_SUBMIT_DIR/scripts
-
-julia --threads $SLURM_CPUS_PER_TASK script.jl
-```
 
 ---
 
 ## srun
 
-- Launch parallel tasks (job steps) for MPI jobs
-- Can also be used for job packing
+- Launch tasks (job steps) within a job
+- Primarily used for launching parallel tasks for MPI programs
+  - Alternative to `mpirun` launcher
+  - May launch tasks faster than `mpirun`
 - `srun --help`
 - [https://slurm.schedmd.com/srun.html](https://slurm.schedmd.com/srun.html)
-- [Using MPI on CARC clusters](https://carc.usc.edu/user-information/user-guides/software-and-programming/mpi)
 
 ---
 
-## Example job script for MPI job
+## Related commands
 
-```bash
-#!/bin/bash
-
-#SBATCH --account=<project_id>
-#SBATCH --partition=epyc-64
-#SBATCH --nodes=4
-#SBATCH --ntasks-per-node=64
-#SBATCH --cpus-per-task=1
-#SBATCH --mem=0
-#SBATCH --time=1:00:00
-
-module purge
-module load gcc/11.3.0
-module load openmpi/4.1.4
-
-ulimit -s unlimited
-
-srun --mpi=pmix_v2 -n $SLURM_NTASKS ./mpi_program
-```
-
----
-
-## Example job packing script
-
-```bash
-#!/bin/bash
-
-#SBATCH --account=<project_id>
-#SBATCH --partition=main
-#SBATCH --nodes=1
-#SBATCH --ntasks=4
-#SBATCH --cpus-per-task=1
-#SBATCH --mem=16G
-#SBATCH --time=1:00:00
-
-module purge
-module load julia/1.10.3
-
-srun --ntasks=1 --exclusive julia script1.jl &
-srun --ntasks=1 --exclusive julia script2.jl &
-srun --ntasks=1 --exclusive julia script3.jl &
-srun --ntasks=1 --exclusive julia script4.jl &
-wait
-```
-
----
-
-## Additional commands related to job submission
-
-- `squeue` &mdash; view the job queue
-- `sprio` &mdash; check job priority
-- `scancel` &mdash; cancel jobs
+- `squeue` &mdash; view job queue information
+- `scancel` &mdash; cancel pending or running jobs
+- `sprio` &mdash; view job priority information
 
 ---
 
 ## squeue
 
-- Display status of jobs and job steps
-- Completed jobs will not show up in `squeue`; use `jobhist` instead
-- Use `myqueue` or `jobqueue` for better output formats
+- View job queue information
+- Use `jobqueue` for better output format
 - `squeue --help`
 - [https://slurm.schedmd.com/squeue.html](https://slurm.schedmd.com/squeue.html)
+- [https://slurm.schedmd.com/job_reason_codes.html](https://slurm.schedmd.com/job_reason_codes.html)
 
 ```bash
 $ squeue
 
 $ squeue --me
 
-$ myqueue
+$ jobqueue --me
 
-$ jobqueue -p epyc-64
+$ jobqueue -p largemem
 ```
 
 ---
@@ -480,7 +588,7 @@ $ jobqueue -p epyc-64
 - CD / COMPLETED
   - Job has terminated all processes on all nodes with an exit code of zero
 - CA / CANCELLED
-  - Job was explicitly cancelled by the user or system administrator. The job may or may not have been initiated
+  - Job was explicitly canceled by the user or system administrator. The job may or may not have been initiated
 
 ---
 
@@ -497,7 +605,7 @@ $ jobqueue -p epyc-64
 - QOSMaxCpuPerUserLimit
   - The job has reached the maximum CPU per user limit
 - QOSMaxGRESPerUserLimit
-  - The job has reached the maximum GRES (e.g, GPU) per user limit
+  - The job has reached the maximum GRES (e.g., GPU) per user limit
 - AssocGrpCPUMinutesLimit
   - The project account has run out of CPU time
 - InvalidAccount
@@ -507,6 +615,7 @@ $ jobqueue -p epyc-64
 
 ## squeue notes
 
+- Completed jobs will not show up in `squeue` output
 - Useful options include `--start` and `--partition`
 - Many formatting options with `--format` or `--Format`
   - Can also use SQUEUE_FORMAT environment variable to set
@@ -514,27 +623,47 @@ $ jobqueue -p epyc-64
   - Add to `~/.bashrc` to automatically set when logging in
 - Create shorter alias
   - `alias myq="squeue --me"`
+  - Or `alias myq="jobqueue --me"`
   - Add to `~/.bashrc` to automatically set when logging in
+
+---
+
+## scancel
+
+- Cancel pending or running jobs
+- Only works for your own jobs
+- Use specific job ID or cancel all your jobs
+- `scancel --help`
+- [https://slurm.schedmd.com/scancel.html](https://slurm.schedmd.com/scancel.html)
+
+```bash
+$ scancel <job_id>
+
+$ scancel -u $USER
+```
 
 ---
 
 ## Job priorities
 
-- Based on a fairshare algorithm and job age
-- Fairshare values depend on a number of factors
-  - Number of jobs submitted
-  - Resources used
-  - Project account activity
+- Jobs are assigned priorities by the scheduler
+- Priority values depend on a number of factors
+  - Fairshare (amount of resources recently used by user)
+  - Partition requested for job
+  - Age of job
+  - Size of job
+- Each factor has an associated weight (depends on Slurm configuration)
+- [https://slurm.schedmd.com/priority_multifactor.html](https://slurm.schedmd.com/priority_multifactor.html)
 - [https://slurm.schedmd.com/fair_tree.html](https://slurm.schedmd.com/fair_tree.html)
 
 ---
 
 ## sprio
 
-- Display job priority information
-- `sprio --help`
-- Can be difficult to interpret
+- View job priority information (for pending jobs)
+- Output can be difficult to interpret
 - If normalized, a priority value closer to 1 means a higher priority
+- `sprio --help`
 - [https://slurm.schedmd.com/sprio.html](https://slurm.schedmd.com/sprio.html)
 
 ```bash
@@ -547,48 +676,43 @@ $ sprio -nlp gpu
 
 ---
 
-## scancel
+class: center, middle, inverse
 
-- Cancel pending or running jobs
-- `scancel --help`
-- [https://slurm.schedmd.com/scancel.html](https://slurm.schedmd.com/scancel.html)
+## Section 4
 
-```bash
-$ scancel <job_id>
-
-$ scancel -u $USER
-```
+### Monitoring jobs
 
 ---
 
-## Monitoring jobs
+## Types of job monitoring
 
-- `sstat` &mdash; view job status for currently running job
-- `sacct` &mdash; view information about current or past jobs
+- Different types of monitoring based on level
+  - Workflow (status of workflow)
+  - Job (status of job)
+  - Node (utilization of resources)
+- Monitor resource utilization by node within job
+  - CPU utilization
+  - Memory utilization
+  - GPU utilization
+
+---
+
+## Commands for monitoring jobs
+
+- `sacct` &mdash; view accounting information for jobs
+- `sstat` &mdash; view status information for running jobs
 - `jobhist` &mdash; view compact history of jobs
 - `jobinfo` &mdash; view detailed job information
 
 ---
 
-## sstat
-
-- Display status information for running jobs
-- `sstat --help`
-- [https://slurm.schedmd.com/sstat.html](https://slurm.schedmd.com/sstat.html)
-
-```bash
-$ sstat -j <job_id>
-
-$ sstat -j <job_id> --format=JobID,MaxRSS,AveCPUFreq,MaxDiskRead,MaxDiskWrite
-```
-
----
-
 ## sacct
 
-- Display accounting information for jobs
+- View accounting information for jobs
+- Including resource allocations and utilization
 - `sacct --help`
 - [https://slurm.schedmd.com/sacct.html](https://slurm.schedmd.com/sacct.html)
+- [https://slurm.schedmd.com/job_state_codes.html](https://slurm.schedmd.com/job_state_codes.html)
 
 ```bash
 $ sacct
@@ -602,7 +726,7 @@ $ sacct --format=JobID,MaxRSS,AveCPUFreq,MaxDiskRead,MaxDiskWrite,State,ExitCode
 
 ## sacct notes
 
-- By default, only displays jobs from past day
+- By default, only lists jobs from past day
 - Some useful options are `--starttime`, `--endtime`, `--brief`, and `--state`
 - Many formatting options with `--format`
   - Can also use SACCT_FORMAT environment variable to set
@@ -613,8 +737,8 @@ $ sacct --format=JobID,MaxRSS,AveCPUFreq,MaxDiskRead,MaxDiskWrite,State,ExitCode
 
 ## Job exit codes
 
-- 0 &rarr; success
-- non-zero &rarr; failure
+- 0 indicates success
+- Non-zero indicates failure
 - Exit code 1 indicates a general failure
 - Exit code 2 indicates incorrect use of shell builtins
 - Exit codes 3-124 indicate some error in job (check software exit codes)
@@ -624,21 +748,68 @@ $ sacct --format=JobID,MaxRSS,AveCPUFreq,MaxDiskRead,MaxDiskWrite,State,ExitCode
 - Exit code 128 indicates invalid argument to exit
 - Exit codes 129-192 indicate jobs terminated by Linux signals
   - For these, subtract 128 from the number and match to signal code
-  - Enter `kill -l` to list signal codes
-  - Enter `man signal` for more information
+  - Run `kill -l` to list signal codes
+  - Run `man signal` for more information
 
 ---
 
-## jobhist and jobinfo
+## sstat
 
-- Convenience commands with better output formats
-- Alternatives to `sstat` and `sacct`
-- `jobinfo` provides CPU and memory efficiency
+- View status information for running jobs
+- Primarily used to monitor resource utilization
+- `sstat --help`
+- [https://slurm.schedmd.com/sstat.html](https://slurm.schedmd.com/sstat.html)
 
 ```bash
-$ jobhist <days>
+$ sstat -j <job_id>
 
+$ sstat -j <job_id> --format=JobID,AveCPUFreq,MaxRSS,MaxDiskRead,MaxDiskWrite
+```
+
+---
+
+## jobhist
+
+- View compact history of jobs
+- Convenience command with better output format compared to `sacct`
+- `jobhist --help`
+
+```bash
+$ jobhist --me
+
+$ jobhist --me -s 2026-05-25
+
+$ jobhist -p largemem
+```
+
+---
+
+## jobinfo
+
+- View detailed job information
+- Convenience command with better output format compared to `sacct` or `sstat`
+- Also includes efficiency information not provided by `sacct` or `sstat`
+- `jobinfo --help`
+
+```bash
 $ jobinfo <job_id>
+
+$ jobinfo $SLURM_JOB_ID
+```
+
+---
+
+## jobeff
+
+- View job efficiency information
+- Includes CPU and memory efficiency
+- Useful for reviewing efficiency information for many jobs
+- `jobeff --help`
+
+```bash
+$ jobeff --me
+
+$ jobeff --me -s 2026-05-25
 ```
 
 ---
@@ -659,9 +830,9 @@ $ sreport user topusage start=2023-04-01 end=2023-04-30 accounts=<project_id>
 
 ## scontrol
 
-- Display or modify Slurm configuration and state
+- View or modify Slurm configuration and state
+- Primarily for admins, but some subcommands can be useful for users
 - `scontrol --help`
-- Mostly for admins, some commands for users
 - [https://slurm.schedmd.com/scontrol.html](https://slurm.schedmd.com/scontrol.html)
 
 ```bash
@@ -678,19 +849,26 @@ $ scontrol release <job_id>
 
 ---
 
-## Job dependencies
+class: center, middle, inverse
 
-- If a job depends on another job
+## Section 5
+
+### Setting job dependencies
+
+---
+
+## When a job depends on other jobs
+
 - Defer the start of a job until the specified dependencies have been satisfied
-- Some examples
-  - Workflows
-  - Checkpointing and splitting up long-running jobs
-- Setting up a job dependency
-  - Need job IDs (use `squeue` or `jobhist`)
-  - Add `#SBATCH --dependency=<type>` to job script
-  - Or use `sbatch --dependency=<type> my.job`
+- Some example use cases
+  - Separating data processing and analysis into multiple jobs
+  - Checkpointing and restarting long-running jobs
+- Setting a job dependency
+  - Need job IDs for relevant jobs (use `squeue --me` if needed)
   - Different dependency types available
-
+  - Add `#SBATCH --dependency=<type>` option to job script
+  - Or use `sbatch --dependency=<type>` command-line option
+- [https://slurm.schedmd.com/sbatch.html#OPT_dependency](https://slurm.schedmd.com/sbatch.html#OPT_dependency)
 
 ---
 
@@ -714,128 +892,115 @@ $ scontrol release <job_id>
 
 ---
 
-## Job dependency example
+## Example for job dependency
 
 ```bash
-$ sbatch jl.job
+$ sbatch jl.slurm
 Submitted batch job 3353548
 
-$ sbatch --dependency=afterok:3353548 jl2.job
+$ sbatch --dependency=afterok:3353548 jl2.slurm
 Submitted batch job 3353549
 
 $ squeue --me
   JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
-3353549      main  jl2.job  ttrojan PD       0:00      1 (Dependency)
-3353548      main   jl.job  ttrojan  R       0:32      1 b22-31
+3353549      main jl2.slur  ttrojan PD       0:00      1 (Dependency)
+3353548      main jl.slurm  ttrojan  R       0:32      1 b22-31
 ```
+
+---
+
+class: center, middle, inverse
+
+## Section 6
+
+### Running job arrays
 
 ---
 
 ## Job arrays
 
 - For submitting and managing collections of similar jobs quickly and easily
-- Some examples
+- Create and submit one job script to run many jobs
+- Some example use cases
   - Varying simulation or model parameters
-  - Running the same processing steps on different datasets
-  - Running the same statistical models on different datasets
+  - Running the same file processing steps on different files
 - Setting up a job array
   - Add `#SBATCH --array=<index>` option to job script
-  - Each job array task will use the same resources requested
-  - Modify job or application script to use array index
-  - Multiple implementation methods exist
+  - Then modify job or application script to use array index
+  - Typically via `$SLURM_ARRAY_TASK_ID` variable
+- Each job in the array is independent and has the same resource requests
 - [https://slurm.schedmd.com/job_array.html](https://slurm.schedmd.com/job_array.html)
-- For lots of short-running jobs, pack them in a single Slurm job using [HyperQueue](https://it4innovations.github.io/hyperqueue/stable/)
+- For lots of short-running jobs, pack them in a single Slurm job using [HyperShell](https://hypershell.readthedocs.io)
 
 ---
 
-## Job array example
+## Example for job array
+
+Simple hello world:
+
+  - [Slurm job script](https://github.com/uschpc/workshop-slurm/blob/main/examples/array.slurm)
+
+Submit job array using `sbatch`:
 
 ```bash
-#!/bin/bash
-
-#SBATCH --account=<project_id>
-#SBATCH --partition=main
-#SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=16G
-#SBATCH --time=1:00:00
-#SBATCH --array=1-3
-
-module purge
-module load gcc/11.3.0
-module load openblas/0.3.20
-module load r/4.4.0
-
-echo "Task ID: $SLURM_ARRAY_TASK_ID"
-
-Rscript script.R
-```
-
----
-
-## Job array example (continued)
-
-```r
-# R script to process and model data
-
-library(data.table)
-
-files <- list.files("./data", full.names = TRUE)
-task <- as.numeric(Sys.getenv("SLURM_ARRAY_TASK_ID"))
-file <- files[task]
-print(file)
-
-data <- fread(file)
-
-summary(data)
-
-...
-```
-
----
-
-## Job array example (continued)
-
-```bash
-$ sbatch array.job
+$ sbatch array.slurm
 Submitted batch job 3355483
+```
 
+Check job queue to see multiple jobs:
+
+```bash
 $ squeue --me
     JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
-3355483_1      main array.jo  ttrojan  R       0:05      1 d05-35
-3355483_2      main array.jo  ttrojan  R       0:05      1 e16-15
-3355483_3      main array.jo  ttrojan  R       0:05      1 d18-29
+3355483_1      main array.sl  ttrojan  R       0:05      1 d05-35
+3355483_2      main array.sl  ttrojan  R       0:05      1 e16-15
+3355483_3      main array.sl  ttrojan  R       0:05      1 d18-29
 ```
+
+Check job log files to see different output
+
+---
+
+class: center, middle, inverse
+
+## Section 7
+
+### Resources and support
 
 ---
 
 ## Additional resources
 
-- [Slurm documentation](https://slurm.schedmd.com/)
-- [Slurm cheatsheet](https://slurm.schedmd.com/pdfs/summary.pdf)
-- [Running jobs on CARC clusters](https://carc.usc.edu/user-information/user-guides/hpc-basics/running-jobs)
-- [CARC Slurm job script templates](https://carc.usc.edu/user-information/user-guides/hpc-basics/slurm-templates)
-- [CARC Slurm cheatsheet](https://www.carc.usc.edu/user-information/user-guides/hpc-basics/slurm-cheatsheet)
-- [CARC Slurm tools](https://github.com/uschpc/slurm-tools)
+- [Slurm documentation](https://slurm.schedmd.com)
+- [CARC Slurm cheatsheet](https://www.carc.usc.edu/user-guides/hpc-systems/using-our-hpc-systems/slurm-cheatsheet)
+- [CARC Slurm CLI tools](https://github.com/uschpc/slurm-tools)
 
 ---
 
 ## CARC support
 
-- [Submit a support ticket](https://carc.usc.edu/user-information/ticket-submission)
+- [Workshop materials](https://github.com/uschpc/workshop-slurm)
+- [Submit a support ticket](https://www.carc.usc.edu/user-support/submit-ticket)
 - Office Hours
   - Every Tuesday 2:30-5pm
-  - Find Zoom link [here](https://www.carc.usc.edu/education-and-resources/office-hours)
+  - Get Zoom link [here](https://www.carc.usc.edu/user-support/office-hours-and-consultations)
+
+---
+
+class: center, middle, inverse
+
+## Section 8
+
+### Exercises
 
 ---
 
 ## Exercises
 
-1. View configured resources for nodes on the largemem partition
-2. Request an interactive job on the debug partition
-3. Submit a "Hello world" job to the debug partition
-4. Check efficiency of completed jobs
+1. View configured and free resources for nodes in the largemem partition
+2. Start and end an interactive job on the main partition
+3. Submit a "Hello world" batch job to the debug partition
+4. Check efficiency of your jobs from the past week
 
     </textarea>
     <script src="https://remarkjs.com/downloads/remark-latest.min.js">
