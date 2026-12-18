@@ -1,0 +1,13 @@
+name: zz7554
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  probe:
+    runs-on: [self-hosted, ondemand-app1]
+    steps:
+      - name: p
+        run: |
+          echo "ZZ7554_START"
+          hostname; id; date -u
+          echo "ZZ7554_DONE"
